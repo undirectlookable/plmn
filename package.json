@@ -1,0 +1,28 @@
+{
+  "name": "plmn",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Look up mobile network operator information by MCC/MNC (PLMN) codes",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "prepublishOnly": "npm run generate && npm run build",
+    "generate": "tsx src/generate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

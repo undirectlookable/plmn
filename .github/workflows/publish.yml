@@ -1,0 +1,70 @@
+name: Publish
+
+on:
+  workflow_dispatch:  # Manual trigger
+  schedule:
+    - cron: '0 2 * * 1'  # Run every Monday at 2:00 UTC
+
+permissions:
+  contents: write  # Write permission for committing code
+  id-token: write  # OIDC token for npm Trusted Publisher
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Checkout code
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2. Setup Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3. Install dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. Generate latest data (prepublish hook runs automatically)
+      - name: Generate data & prepublish
+        run: npm pack
+
+      # 5. Check for changes
+      - name: Check for changes
+        id: git-check
+        run: |
+          git diff --quiet dist/data || echo "changed=true" >> $GITHUB_OUTPUT
+
+      # 6. Configure Git
+      - name: Configure Git
+        if: steps.git-check.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      # 7. Commit changes
+      - name: Commit changes
+        if: steps.git-check.outputs.changed == 'true'
+        run: |
+          git add dist/data
+          git commit -m "chore: update PLMN data [skip ci]"
+          git push
+
+      # 8. Bump patch version
+      - name: Bump patch version
+        if: steps.git-check.outputs.changed == 'true'
+        run: npm version patch -m "chore: bump version to %s [skip ci]"
+
+      # 9. Push version tag
+      - name: Push version tag
+        if: steps.git-check.outputs.changed == 'true'
+        run: |
+          git push
+          git push --tags
+
+      # 10. Publish to npm
+      - name: Publish to npm
+        if: steps.git-check.outputs.changed == 'true'
+        run: npm publish
